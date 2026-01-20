@@ -1,0 +1,187 @@
+SELECT * FROM world_layoffs.layoffs;
+
+Create table layoffs_staging
+Like world_layoffs.layoffs;
+
+Select*
+from world_layoffs.layoffs_staging;
+
+Insert world_layoffs.layoffs_staging
+SELECT * FROM world_layoffs.layoffs;
+
+Select *,
+Row_number() Over(PARTITION By company, location,industry,total_laid_off,percentage_laid_off,`date`)As row_num
+from world_layoffs.layoffs_staging;
+
+With Ctc_remove_duplicate As
+(
+ Select *,
+Row_number() Over(PARTITION By company, location,industry,total_laid_off,percentage_laid_off,`date`,stage,country,funds_raised_millions)As row_num
+from world_layoffs.layoffs_staging
+)
+
+Select*
+from ctc_remove_duplicate
+where row_num >1;
+
+Select*
+from world_layoffs.layoffs_staging
+where company  = "casper";
+
+Drop table world_layoffs.layoffs_staging2;
+
+
+CREATE TABLE world_layoffs.`layoffs_staging2` (
+  `company` text,
+  `location` text,
+  `industry` text,
+  `total_laid_off` int DEFAULT NULL,
+  `percentage_laid_off` text,
+  `date` text,
+  `stage` text,
+  `country` text,
+  `funds_raised_millions` int DEFAULT NULL,
+  `row_num` int
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+Select*
+from world_layoffs.layoffs_staging2;
+
+Insert into world_layoffs.layoffs_staging2
+Select *,
+Row_number() Over(PARTITION By company, location,industry,total_laid_off,percentage_laid_off,`date`,stage,country,funds_raised_millions)As row_num
+from world_layoffs.layoffs_staging;
+
+Select *
+from world_layoffs.layoffs_staging2
+where row_num > 1;
+
+
+
+SET SQL_SAFE_UPDATES = 0;
+Delete 
+from world_layoffs.layoffs_staging2
+where row_num > 1;
+
+SET SQL_SAFE_UPDATES = 1;
+
+Select* 
+from world_layoffs.layoffs_staging2
+where row_num > 1;
+
+Select*
+from world_layoffs.layoffs_staging2;
+
+
+-- // Standardize The Data//
+
+Select company,Trim(company)
+from world_layoffs.layoffs_staging2;
+
+
+SET SQL_SAFE_UPDATES = 0;
+Update world_layoffs.layoffs_staging2
+set company = Trim(company);
+
+SET SQL_SAFE_UPDATES = 1;
+
+Select distinct industry
+from world_layoffs.layoffs_staging2;
+
+Update world_layoffs.layoffs_staging2
+set industry = 'Crypto'
+where industry like 'Crypto%';
+
+
+Select distinct location
+from world_layoffs.layoffs_staging2
+Order by 1;
+
+
+Select distinct country
+from world_layoffs.layoffs_staging2
+Order by 1;
+
+Update world_layoffs.layoffs_staging2
+set country  = trim(trailing '.' from country)
+where country Like 'United States';
+
+Select `date`
+from world_layoffs.layoffs_staging2;
+
+Update world_layoffs.layoffs_staging2
+set `date` = Str_to_Date(`date`, '%m/%d/%Y');
+
+
+Select *
+from world_layoffs.layoffs_staging2
+where total_laid_off Is Null
+And percentage_laid_off Is Null;
+
+Select*
+from world_layoffs.layoffs_staging2
+where industry Is Null
+or industry = '';
+
+Select*
+from world_layoffs.layoffs_staging2
+where company = 'Airbnb';
+
+Select t1.industry, t2.industry
+from world_layoffs.layoffs_staging2 t1
+join world_layoffs.layoffs_staging2 t2
+ On t1.industry = t2.industry
+ where (t1.industry Is null or t1.industry = '')
+ And t2.industry is not null;
+
+UPDATE world_layoffs.layoffs_staging2 t1
+JOIN world_layoffs.layoffs_staging2 t2
+  ON t1.company = t2.company
+SET t1.industry = t2.industry
+WHERE t1.industry IS NULL 
+  AND t2.industry IS NOT NULL;
+  
+  
+  
+UPDATE world_layoffs.layoffs_staging2 t1
+JOIN world_layoffs.layoffs_staging2 t2
+  ON t1.company = t2.company
+SET t1.industry = t2.industry
+WHERE (t1.industry IS NULL OR t1.industry = '')
+  AND t2.industry IS NOT NULL
+  AND t2.industry <> '';
+  
+  
+  
+Delete
+from world_layoffs.layoffs_staging2
+where total_laid_off Is Null
+And percentage_laid_off Is Null;
+
+Select *
+from world_layoffs.layoffs_staging2
+where total_laid_off Is Null
+And percentage_laid_off Is Null;
+  
+  
+Alter table world_layoffs.layoffs_staging2
+drop column row_num;
+
+
+Select *
+from world_layoffs.layoffs_staging2;
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
